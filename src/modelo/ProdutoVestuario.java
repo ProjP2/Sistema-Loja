@@ -20,6 +20,11 @@ public class ProdutoVestuario extends Produto {
         return quantidade * precoUnitario;
     }
 
+    @Override
+    public String getTipo() {
+        return "Vestuário";
+    }
+
     public void ligarPromocao(double precoPromocional) {
         this.precoPromocional = precoPromocional;
         this.emPromocao = true;
