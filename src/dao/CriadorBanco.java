@@ -54,7 +54,14 @@ public class CriadorBanco {
                     + "preco_unitario DECIMAL(10,4) NOT NULL, "
                     + "subtotal DECIMAL(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED, "
                     + "FOREIGN KEY (venda_id) REFERENCES venda(id), "
-                    + "FOREIGN KEY (produto_id) REFERENCES produto(id))"
+                    + "FOREIGN KEY (produto_id) REFERENCES produto(id))",
+
+            "CREATE TABLE IF NOT EXISTS reposicao ("
+                    + "id INT AUTO_INCREMENT PRIMARY KEY, "
+                    + "produto_id INT NOT NULL, "
+                    + "quantidade INT NOT NULL, "
+                    + "data DATETIME NOT NULL, "
+                    + "FOREIGN KEY (produto_id) REFERENCES produto(id) ON DELETE CASCADE)"
     };
 
     public static void criarTabelas() throws SQLException {

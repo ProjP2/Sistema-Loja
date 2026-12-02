@@ -2,6 +2,7 @@ package dao;
 
 import modelo.Produto;
 import modelo.ProdutoEletronico;
+import modelo.ProdutoNaoEncontradoException;
 import modelo.ProdutoPerecivel;
 import modelo.ProdutoVestuario;
 
@@ -12,6 +13,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -216,15 +219,42 @@ import java.util.List;
             return produtos;
         }
 
-        public boolean reporEstoque(int produtoId, int quantidade) throws SQLException {
-            String sql = "UPDATE produto SET quantidade_estoque = quantidade_estoque + ? WHERE id = ?";
+        public LocalDateTime reporEstoque(int produtoId, int quantidade) throws SQLException {
+            if (quantidade <= 0) {
+                throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
+            }
 
-            try (Connection con = ConexaoBanco.getConexao();
-                 PreparedStatement ps = con.prepareStatement(sql)) {
+            String somar = "UPDATE produto SET quantidade_estoque = quantidade_estoque + ? WHERE id = ?";
+            String registrar = "INSERT INTO reposicao (produto_id, quantidade, data) VALUES (?, ?, ?)";
+            LocalDateTime data = LocalDateTime.now().withNano(0);
 
-                ps.setInt(1, quantidade);
-                ps.setInt(2, produtoId);
-                return ps.executeUpdate() > 0;
+            try (Connection con = ConexaoBanco.getConexao()) {
+                con.setAutoCommit(false);
+
+                try {
+                    try (PreparedStatement ps = con.prepareStatement(somar)) {
+                        ps.setInt(1, quantidade);
+                        ps.setInt(2, produtoId);
+                        if (ps.executeUpdate() == 0) {
+                            con.rollback();
+                            throw new ProdutoNaoEncontradoException("Produto não encontrado.");
+                        }
+                    }
+
+                    try (PreparedStatement ps = con.prepareStatement(registrar)) {
+                        ps.setInt(1, produtoId);
+                        ps.setInt(2, quantidade);
+                        ps.setTimestamp(3, Timestamp.valueOf(data));
+                        ps.executeUpdate();
+                    }
+
+                    con.commit();
+                    return data;
+
+                } catch (SQLException e) {
+                    con.rollback();
+                    throw e;
+                }
             }
         }
 
