@@ -1,5 +1,6 @@
 package app;
 
+import arquivo.NotaVenda;
 import dao.ClienteDAO;
 import dao.ItemVendaDAO;
 import dao.ProdutoDAO;
@@ -17,6 +18,8 @@ import modelo.Venda;
 import modelo.VendaInvalidaException;
 
 import java.sql.SQLException;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -341,10 +344,20 @@ public class Menu {
 
             Venda salva = vendaDAO.inserir(venda);
             System.out.println("Venda #" + salva.getId() + " registrada.");
+            gerarNota(salva);
         } catch (IllegalArgumentException | EstoqueInsuficienteException | VendaInvalidaException e) {
             System.out.println("Erro: " + e.getMessage());
         } catch (SQLException e) {
             System.out.println("Erro no banco de dados: " + e.getMessage());
+        }
+    }
+
+    private void gerarNota(Venda venda) {
+        try {
+            Path arquivo = NotaVenda.gerar(venda);
+            System.out.println("Nota salva em " + arquivo.toAbsolutePath());
+        } catch (IOException e) {
+            System.out.println("A venda foi registrada, mas não foi possível gerar a nota: " + e.getMessage());
         }
     }
 
