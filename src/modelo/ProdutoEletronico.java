@@ -17,6 +17,11 @@ public class ProdutoEletronico extends Produto {
         }
     }
 
+    @Override
+    public String getTipo() {
+        return "Eletrônico";
+    }
+
     public int getMesesGarantia(){
         return mesesGarantia;
     }

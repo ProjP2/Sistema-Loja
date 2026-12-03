@@ -33,7 +33,7 @@ public class VendaDAO {
         this.itemVendaDAO = itemVendaDAO;
     }
 
-    public Venda inserir(Venda venda) throws SQLException, VendaInvalidaException {
+    public Venda inserir(Venda venda) {
         if (venda == null) {
             throw new IllegalArgumentException("Venda não informada.");
         }
@@ -76,14 +76,11 @@ public class VendaDAO {
 
             return new Venda(vendaId, venda.getCliente(), venda.getData(), true, venda.getItens());
 
-        } catch (Exception e) {
-            if (con != null) {
-                try {
-                    con.rollback();
-                } catch (SQLException rollbackEx) {
-                    e.addSuppressed(rollbackEx);
-                }
-            }
+        } catch (SQLException e) {
+            desfazer(con, e);
+            throw new BancoDadosException("registrar a venda", e);
+        } catch (RuntimeException e) {
+            desfazer(con, e);
             throw e;
         } finally {
             if (con != null) {
@@ -92,6 +89,16 @@ public class VendaDAO {
                     con.close();
                 } catch (SQLException closeEx) {
                 }
+            }
+        }
+    }
+
+    private void desfazer(Connection con, Exception erro) {
+        if (con != null) {
+            try {
+                con.rollback();
+            } catch (SQLException rollbackEx) {
+                erro.addSuppressed(rollbackEx);
             }
         }
     }
@@ -114,7 +121,7 @@ public class VendaDAO {
         }
     }
 
-    public Venda buscarPorId(int id) throws SQLException {
+    public Venda buscarPorId(int id) {
         String sql = "SELECT id, cliente_id, data, finalizada FROM venda WHERE id = ?";
 
         try (Connection con = ConexaoBanco.getConexao();
@@ -124,10 +131,12 @@ public class VendaDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? montar(con, rs) : null;
             }
+        } catch (SQLException e) {
+            throw new BancoDadosException("buscar a venda", e);
         }
     }
 
-    public List<Venda> listar() throws SQLException {
+    public List<Venda> listar() {
         String sql = "SELECT id, cliente_id, data, finalizada FROM venda ORDER BY data DESC";
         List<Venda> vendas = new ArrayList<>();
 
@@ -138,11 +147,13 @@ public class VendaDAO {
             while (rs.next()) {
                 vendas.add(montar(con, rs));
             }
+        } catch (SQLException e) {
+            throw new BancoDadosException("listar as vendas", e);
         }
         return vendas;
     }
 
-    public List<Venda> listarPorCliente(int clienteId) throws SQLException {
+    public List<Venda> listarPorCliente(int clienteId) {
         String sql = "SELECT id, cliente_id, data, finalizada FROM venda WHERE cliente_id = ? ORDER BY data DESC";
         List<Venda> vendas = new ArrayList<>();
 
@@ -155,11 +166,13 @@ public class VendaDAO {
                     vendas.add(montar(con, rs));
                 }
             }
+        } catch (SQLException e) {
+            throw new BancoDadosException("listar as vendas do cliente", e);
         }
         return vendas;
     }
 
-    public List<Venda> listarPorPeriodo(LocalDate inicio, LocalDate fim) throws SQLException {
+    public List<Venda> listarPorPeriodo(LocalDate inicio, LocalDate fim) {
         String sql = "SELECT id, cliente_id, data, finalizada FROM venda WHERE data BETWEEN ? AND ? ORDER BY data DESC";
         List<Venda> vendas = new ArrayList<>();
 
@@ -174,6 +187,8 @@ public class VendaDAO {
                     vendas.add(montar(con, rs));
                 }
             }
+        } catch (SQLException e) {
+            throw new BancoDadosException("listar as vendas do período", e);
         }
         return vendas;
     }

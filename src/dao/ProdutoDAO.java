@@ -2,6 +2,7 @@ package dao;
 
 import modelo.Produto;
 import modelo.ProdutoEletronico;
+import modelo.ProdutoNaoEncontradoException;
 import modelo.ProdutoPerecivel;
 import modelo.ProdutoVestuario;
 
@@ -12,6 +13,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,7 +29,7 @@ import java.util.List;
                         "LEFT JOIN produto_eletronico pe ON pe.produto_id = p.id " +
                         "LEFT JOIN produto_vestuario  pv ON pv.produto_id = p.id ";
 
-        public int inserir(Produto produto) throws SQLException {
+        public int inserir(Produto produto) {
             String sql = "INSERT INTO produto (nome, preco_base, quantidade_estoque, ativo, tipo) " +
                     "VALUES (?, ?, ?, ?, ?)";
 
@@ -59,6 +62,8 @@ import java.util.List;
                     con.rollback();
                     throw e;
                 }
+            } catch (SQLException e) {
+                throw new BancoDadosException("cadastrar o produto", e);
             }
         }
 
@@ -99,7 +104,7 @@ import java.util.List;
 
 
 
-        public boolean atualizar(Produto produto) throws SQLException {
+        public boolean atualizar(Produto produto) {
             String sql = "UPDATE produto SET nome = ?, preco_base = ?, quantidade_estoque = ?, ativo = ? " +
                     "WHERE id = ? AND tipo = ?";
 
@@ -129,6 +134,8 @@ import java.util.List;
                     con.rollback();
                     throw e;
                 }
+            } catch (SQLException e) {
+                throw new BancoDadosException("atualizar o produto", e);
             }
         }
 
@@ -160,7 +167,7 @@ import java.util.List;
             }
         }
 
-        public Produto buscarPorId(int id) throws SQLException {
+        public Produto buscarPorId(int id) {
             String sql = SELECT_PRODUTO + "WHERE p.id = ?";
 
             try (Connection con = ConexaoBanco.getConexao();
@@ -170,10 +177,12 @@ import java.util.List;
                 try (ResultSet rs = ps.executeQuery()) {
                     return rs.next() ? montar(rs) : null;
                 }
+            } catch (SQLException e) {
+                throw new BancoDadosException("buscar o produto", e);
             }
         }
 
-        public List<Produto> buscarPorNome(String nome) throws SQLException {
+        public List<Produto> buscarPorNome(String nome) {
             String sql = SELECT_PRODUTO + "WHERE p.nome LIKE ? ORDER BY p.nome";
 
             try (Connection con = ConexaoBanco.getConexao();
@@ -181,20 +190,24 @@ import java.util.List;
 
                 ps.setString(1, "%" + nome + "%");
                 return lerLista(ps);
+            } catch (SQLException e) {
+                throw new BancoDadosException("buscar produtos por nome", e);
             }
         }
 
-        public List<Produto> listar() throws SQLException {
+        public List<Produto> listar() {
             String sql = SELECT_PRODUTO + "ORDER BY p.nome";
 
             try (Connection con = ConexaoBanco.getConexao();
                  PreparedStatement ps = con.prepareStatement(sql)) {
 
                 return lerLista(ps);
+            } catch (SQLException e) {
+                throw new BancoDadosException("listar os produtos", e);
             }
         }
 
-        public List<Produto> listarEstoqueBaixo(int limite) throws SQLException {
+        public List<Produto> listarEstoqueBaixo(int limite) {
             String sql = SELECT_PRODUTO + "WHERE p.ativo = TRUE AND p.quantidade_estoque <= ? " +
                     "ORDER BY p.quantidade_estoque";
 
@@ -203,6 +216,8 @@ import java.util.List;
 
                 ps.setInt(1, limite);
                 return lerLista(ps);
+            } catch (SQLException e) {
+                throw new BancoDadosException("listar os produtos com estoque baixo", e);
             }
         }
 
@@ -216,19 +231,48 @@ import java.util.List;
             return produtos;
         }
 
-        public boolean reporEstoque(int produtoId, int quantidade) throws SQLException {
-            String sql = "UPDATE produto SET quantidade_estoque = quantidade_estoque + ? WHERE id = ?";
+        public LocalDateTime reporEstoque(int produtoId, int quantidade) {
+            if (quantidade <= 0) {
+                throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
+            }
 
-            try (Connection con = ConexaoBanco.getConexao();
-                 PreparedStatement ps = con.prepareStatement(sql)) {
+            String somar = "UPDATE produto SET quantidade_estoque = quantidade_estoque + ? WHERE id = ?";
+            String registrar = "INSERT INTO reposicao (produto_id, quantidade, data) VALUES (?, ?, ?)";
+            LocalDateTime data = LocalDateTime.now().withNano(0);
 
-                ps.setInt(1, quantidade);
-                ps.setInt(2, produtoId);
-                return ps.executeUpdate() > 0;
+            try (Connection con = ConexaoBanco.getConexao()) {
+                con.setAutoCommit(false);
+
+                try {
+                    try (PreparedStatement ps = con.prepareStatement(somar)) {
+                        ps.setInt(1, quantidade);
+                        ps.setInt(2, produtoId);
+                        if (ps.executeUpdate() == 0) {
+                            con.rollback();
+                            throw new ProdutoNaoEncontradoException("Produto não encontrado.");
+                        }
+                    }
+
+                    try (PreparedStatement ps = con.prepareStatement(registrar)) {
+                        ps.setInt(1, produtoId);
+                        ps.setInt(2, quantidade);
+                        ps.setTimestamp(3, Timestamp.valueOf(data));
+                        ps.executeUpdate();
+                    }
+
+                    con.commit();
+                    return data;
+
+                } catch (SQLException e) {
+                    con.rollback();
+                    throw e;
+                }
+            } catch (SQLException e) {
+                throw new BancoDadosException("repor o estoque", e);
             }
         }
 
-        public boolean desativar(int produtoId) throws SQLException {
+        public boolean desativar(int produtoId) {
             String sql = "UPDATE produto SET ativo = FALSE WHERE id = ?";
 
             try (Connection con = ConexaoBanco.getConexao();
@@ -236,10 +280,12 @@ import java.util.List;
 
                 ps.setInt(1, produtoId);
                 return ps.executeUpdate() > 0;
+            } catch (SQLException e) {
+                throw new BancoDadosException("desativar o produto", e);
             }
         }
 
-        public boolean remover(int produtoId) throws SQLException {
+        public boolean remover(int produtoId) {
             try (Connection con = ConexaoBanco.getConexao()) {
                 con.setAutoCommit(false);
 
@@ -268,6 +314,8 @@ import java.util.List;
             } catch (SQLIntegrityConstraintViolationException e) {
                 throw new IllegalArgumentException(
                         "Este produto tem vendas registradas e não pode ser removido. Use desativar().");
+            } catch (SQLException e) {
+                throw new BancoDadosException("remover o produto", e);
             }
         }
 

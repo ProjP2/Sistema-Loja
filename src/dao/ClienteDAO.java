@@ -13,7 +13,7 @@ import java.util.List;
 
 public class ClienteDAO {
 
-    public Cliente inserir(Cliente cliente) throws SQLException {
+    public Cliente inserir(Cliente cliente) {
         String sql = "INSERT INTO cliente (nome, cpf, email, telefone) VALUES (?, ?, ?, ?)";
 
         try (Connection con = ConexaoBanco.getConexao();
@@ -32,10 +32,12 @@ public class ClienteDAO {
             }
         } catch (SQLIntegrityConstraintViolationException e) {
             throw new IllegalArgumentException("Já existe um cliente com o CPF " + cliente.getCpf() + ".");
+        } catch (SQLException e) {
+            throw new BancoDadosException("cadastrar o cliente", e);
         }
     }
 
-    public boolean atualizar(Cliente cliente) throws SQLException {
+    public boolean atualizar(Cliente cliente) {
         String sql = "UPDATE cliente SET nome = ?, cpf = ?, email = ?, telefone = ? WHERE id = ?";
 
         try (Connection con = ConexaoBanco.getConexao();
@@ -49,10 +51,12 @@ public class ClienteDAO {
             return ps.executeUpdate() > 0;
         } catch (SQLIntegrityConstraintViolationException e) {
             throw new IllegalArgumentException("Já existe outro cliente com o CPF " + cliente.getCpf() + ".");
+        } catch (SQLException e) {
+            throw new BancoDadosException("atualizar o cliente", e);
         }
     }
 
-    public boolean remover(int id) throws SQLException {
+    public boolean remover(int id) {
         String sql = "DELETE FROM cliente WHERE id = ?";
 
         try (Connection con = ConexaoBanco.getConexao();
@@ -62,18 +66,20 @@ public class ClienteDAO {
             return ps.executeUpdate() > 0;
         } catch (SQLIntegrityConstraintViolationException e) {
             throw new IllegalArgumentException("Este cliente tem vendas registradas e não pode ser removido.");
+        } catch (SQLException e) {
+            throw new BancoDadosException("remover o cliente", e);
         }
     }
 
-    public Cliente buscarPorId(int id) throws SQLException {
+    public Cliente buscarPorId(int id) {
         return buscarUm("SELECT id, nome, cpf, email, telefone FROM cliente WHERE id = ?", id);
     }
 
-    public Cliente buscarPorCpf(String cpf) throws SQLException {
+    public Cliente buscarPorCpf(String cpf) {
         return buscarUm("SELECT id, nome, cpf, email, telefone FROM cliente WHERE cpf = ?", cpf);
     }
 
-    public List<Cliente> listar() throws SQLException {
+    public List<Cliente> listar() {
         String sql = "SELECT id, nome, cpf, email, telefone FROM cliente ORDER BY nome";
         List<Cliente> clientes = new ArrayList<>();
 
@@ -84,11 +90,13 @@ public class ClienteDAO {
             while (rs.next()) {
                 clientes.add(montar(rs));
             }
+        } catch (SQLException e) {
+            throw new BancoDadosException("listar os clientes", e);
         }
         return clientes;
     }
 
-    private Cliente buscarUm(String sql, Object parametro) throws SQLException {
+    private Cliente buscarUm(String sql, Object parametro) {
         try (Connection con = ConexaoBanco.getConexao();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
@@ -96,6 +104,8 @@ public class ClienteDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? montar(rs) : null;
             }
+        } catch (SQLException e) {
+            throw new BancoDadosException("buscar o cliente", e);
         }
     }
 
