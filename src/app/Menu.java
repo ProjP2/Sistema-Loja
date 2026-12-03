@@ -1,6 +1,7 @@
 package app;
 
 import arquivo.NotaVenda;
+import dao.BancoDadosException;
 import dao.ClienteDAO;
 import dao.ItemVendaDAO;
 import dao.ProdutoDAO;
@@ -17,7 +18,6 @@ import modelo.ProdutoVestuario;
 import modelo.Venda;
 import modelo.VendaInvalidaException;
 
-import java.sql.SQLException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -86,13 +86,13 @@ public class Menu {
                 }
             } catch (IllegalArgumentException e) {
                 System.out.println("Erro: " + e.getMessage());
-            } catch (SQLException e) {
+            } catch (BancoDadosException e) {
                 System.out.println("Erro no banco de dados: " + e.getMessage());
             }
         } while (opcao != 0);
     }
 
-    private void cadastrarCliente() throws SQLException {
+    private void cadastrarCliente() {
         String nome = lerTexto("Nome: ");
         String cpf = lerCpf("CPF (11 dígitos): ");
         String email = lerTexto("E-mail: ");
@@ -102,7 +102,7 @@ public class Menu {
         System.out.println("Cliente cadastrado com o id " + salvo.getId() + ".");
     }
 
-    private void listarClientes() throws SQLException {
+    private void listarClientes() {
         List<Cliente> clientes = clienteDAO.listar();
         if (clientes.isEmpty()) {
             System.out.println("Nenhum cliente cadastrado.");
@@ -113,7 +113,7 @@ public class Menu {
         }
     }
 
-    private void editarCliente() throws SQLException {
+    private void editarCliente() {
         Cliente atual = clienteDAO.buscarPorId(lerInt("Id do cliente: "));
         if (atual == null) {
             System.out.println("Cliente não encontrado.");
@@ -134,7 +134,7 @@ public class Menu {
         System.out.println("Cliente atualizado.");
     }
 
-    private void removerCliente() throws SQLException {
+    private void removerCliente() {
         int id = lerInt("Id do cliente: ");
         Cliente cliente = clienteDAO.buscarPorId(id);
         if (cliente == null) {
@@ -176,13 +176,13 @@ public class Menu {
                 }
             } catch (IllegalArgumentException | ProdutoNaoEncontradoException e) {
                 System.out.println("Erro: " + e.getMessage());
-            } catch (SQLException e) {
+            } catch (BancoDadosException e) {
                 System.out.println("Erro no banco de dados: " + e.getMessage());
             }
         } while (opcao != 0);
     }
 
-    private void cadastrarProduto() throws SQLException {
+    private void cadastrarProduto() {
         System.out.println("Tipo: 1 - Perecível  2 - Eletrônico  3 - Vestuário");
         int tipo = lerInt("Tipo: ");
         if (tipo < 1 || tipo > 3) {
@@ -211,7 +211,7 @@ public class Menu {
         System.out.println("Produto cadastrado com o id " + id + ".");
     }
 
-    private void listarProdutos() throws SQLException {
+    private void listarProdutos() {
         List<Produto> produtos = produtoDAO.listar();
         if (produtos.isEmpty()) {
             System.out.println("Nenhum produto cadastrado.");
@@ -222,7 +222,7 @@ public class Menu {
         }
     }
 
-    private void editarProduto() throws SQLException {
+    private void editarProduto() {
         Produto atual = buscarProduto(lerInt("Id do produto: "));
 
         System.out.println("Editando " + atual.getNome() + " (deixe em branco para manter o valor atual)");
@@ -272,7 +272,7 @@ public class Menu {
         }
     }
 
-    private void removerProduto() throws SQLException {
+    private void removerProduto() {
         Produto produto = buscarProduto(lerInt("Id do produto: "));
         boolean vendido = itemVendaDAO.produtoPossuiVendas(produto.getId());
 
@@ -293,7 +293,7 @@ public class Menu {
         }
     }
 
-    private Produto buscarProduto(int id) throws SQLException {
+    private Produto buscarProduto(int id) {
         Produto produto = produtoDAO.buscarPorId(id);
         if (produto == null) {
             throw new ProdutoNaoEncontradoException("Produto não encontrado.");
@@ -353,7 +353,7 @@ public class Menu {
             gerarNota(salva);
         } catch (IllegalArgumentException | EstoqueInsuficienteException | VendaInvalidaException e) {
             System.out.println("Erro: " + e.getMessage());
-        } catch (SQLException e) {
+        } catch (BancoDadosException e) {
             System.out.println("Erro no banco de dados: " + e.getMessage());
         }
     }
@@ -367,7 +367,7 @@ public class Menu {
         }
     }
 
-    private void adicionarItens(Venda venda) throws SQLException {
+    private void adicionarItens(Venda venda) {
         Map<Integer, Produto> escolhidos = new HashMap<>();
 
         while (true) {

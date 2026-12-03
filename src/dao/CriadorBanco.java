@@ -64,12 +64,14 @@ public class CriadorBanco {
                     + "FOREIGN KEY (produto_id) REFERENCES produto(id) ON DELETE CASCADE)"
     };
 
-    public static void criarTabelas() throws SQLException {
+    public static void criarTabelas() {
         try (Connection con = ConexaoBanco.getConexao();
              Statement st = con.createStatement()) {
             for (String sql : COMANDOS) {
                 st.executeUpdate(sql);
             }
+        } catch (SQLException e) {
+            throw new BancoDadosException("criar as tabelas", e);
         }
     }
 }

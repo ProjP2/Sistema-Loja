@@ -1,12 +1,12 @@
 package app;
 
+import dao.BancoDadosException;
 import dao.ClienteDAO;
 import dao.VendaDAO;
 import modelo.Cliente;
 import modelo.ItemVenda;
 import modelo.Venda;
 
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -41,7 +41,7 @@ public class MenuConsultas {
             mostrarVendas(vendaDAO.listarPorCliente(cliente.getId()));
         } catch (IllegalArgumentException e) {
             System.out.println("Erro: " + e.getMessage());
-        } catch (SQLException e) {
+        } catch (BancoDadosException e) {
             System.out.println("Erro no banco de dados: " + e.getMessage());
         }
     }
@@ -58,7 +58,7 @@ public class MenuConsultas {
             mostrarVendas(vendaDAO.listarPorPeriodo(inicio, fim));
         } catch (IllegalArgumentException e) {
             System.out.println("Erro: " + e.getMessage());
-        } catch (SQLException e) {
+        } catch (BancoDadosException e) {
             System.out.println("Erro no banco de dados: " + e.getMessage());
         }
     }

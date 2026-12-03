@@ -34,9 +34,11 @@ public class ItemVendaDAO {
         }
     }
 
-    public List<ItemVenda> listarPorVenda(int vendaId) throws SQLException {
+    public List<ItemVenda> listarPorVenda(int vendaId) {
         try (Connection con = ConexaoBanco.getConexao()) {
             return listarPorVenda(con, vendaId);
+        } catch (SQLException e) {
+            throw new BancoDadosException("listar os itens da venda", e);
         }
     }
 
@@ -65,7 +67,7 @@ public class ItemVendaDAO {
         return itens;
     }
 
-    public boolean produtoPossuiVendas(int produtoId) throws SQLException {
+    public boolean produtoPossuiVendas(int produtoId) {
         String sql = "SELECT 1 FROM item_venda WHERE produto_id = ? LIMIT 1";
 
         try (Connection con = ConexaoBanco.getConexao();
@@ -75,6 +77,8 @@ public class ItemVendaDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
+        } catch (SQLException e) {
+            throw new BancoDadosException("verificar as vendas do produto", e);
         }
     }
 }

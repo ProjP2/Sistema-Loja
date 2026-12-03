@@ -1,10 +1,10 @@
 package app;
 
+import dao.BancoDadosException;
 import dao.ProdutoDAO;
 import modelo.Produto;
 import modelo.ProdutoNaoEncontradoException;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -43,7 +43,7 @@ public class MenuEstoque {
             }
         } catch (IllegalArgumentException e) {
             System.out.println("Erro: " + e.getMessage());
-        } catch (SQLException e) {
+        } catch (BancoDadosException e) {
             System.out.println("Erro no banco de dados: " + e.getMessage());
         }
     }
@@ -68,7 +68,7 @@ public class MenuEstoque {
             }
         } catch (IllegalArgumentException e) {
             System.out.println("Erro: " + e.getMessage());
-        } catch (SQLException e) {
+        } catch (BancoDadosException e) {
             System.out.println("Erro no banco de dados: " + e.getMessage());
         }
     }
@@ -91,7 +91,7 @@ public class MenuEstoque {
             System.out.println("Data da reposição: " + data.format(FORMATO_DATA_HORA));
         } catch (IllegalArgumentException | ProdutoNaoEncontradoException e) {
             System.out.println("Erro: " + e.getMessage());
-        } catch (SQLException e) {
+        } catch (BancoDadosException e) {
             System.out.println("Erro no banco de dados: " + e.getMessage());
         }
     }
