@@ -18,6 +18,8 @@ public abstract class Produto {
 
     public abstract double calcularPreco(int quantidade);
 
+    public abstract String getTipo();
+
     public void baixarEstoque(int quantidade) {
         if (quantidade <= 0) {
             throw new IllegalArgumentException("A quantidade deve ser maior que zero");

@@ -24,6 +24,11 @@ public class ProdutoPerecivel extends Produto {
         }
     }
 
+    @Override
+    public String getTipo() {
+        return "Perecível";
+    }
+
     public boolean estaVencido(){
         return dataValidade.isBefore(LocalDate.now());
     }
