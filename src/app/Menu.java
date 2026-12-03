@@ -36,6 +36,8 @@ public class Menu {
     private final ProdutoDAO produtoDAO = new ProdutoDAO();
     private final ItemVendaDAO itemVendaDAO = new ItemVendaDAO();
     private final VendaDAO vendaDAO = new VendaDAO();
+    private final MenuEstoque menuEstoque = new MenuEstoque(scanner);
+    private final MenuConsultas menuConsultas = new MenuConsultas(scanner);
 
     private static final DateTimeFormatter FORMATO_DATA =
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
@@ -55,7 +57,7 @@ public class Menu {
                 case 1 -> menuProdutos();
                 case 2 -> menuClientes();
                 case 3 -> novaVenda();
-                case 4 -> emDesenvolvimento("Consultas");
+                case 4 -> abrirConsultas();
                 case 5 -> System.out.println("Programa encerrado.");
                 default -> System.out.println("Opção inválida.");
             }
@@ -154,8 +156,10 @@ public class Menu {
             System.out.println("\n--- PRODUTOS ---");
             System.out.println("1 - Cadastrar produto");
             System.out.println("2 - Listar produtos");
-            System.out.println("3 - Editar produto");
-            System.out.println("4 - Remover produto");
+            System.out.println("3 - Buscar por nome");
+            System.out.println("4 - Editar produto");
+            System.out.println("5 - Remover ou desativar produto");
+            System.out.println("6 - Repor estoque");
             System.out.println("0 - Voltar");
             opcao = lerInt("Opção: ");
 
@@ -163,8 +167,10 @@ public class Menu {
                 switch (opcao) {
                     case 1 -> cadastrarProduto();
                     case 2 -> listarProdutos();
-                    case 3 -> editarProduto();
-                    case 4 -> removerProduto();
+                    case 3 -> menuEstoque.buscarPorNome();
+                    case 4 -> editarProduto();
+                    case 5 -> removerProduto();
+                    case 6 -> menuEstoque.reporEstoque();
                     case 0 -> { }
                     default -> System.out.println("Opção inválida.");
                 }
@@ -389,8 +395,24 @@ public class Menu {
         }
     }
 
-    private void emDesenvolvimento(String nome) {
-        System.out.println(nome + ": ainda não disponível.");
+    private void abrirConsultas() {
+        int opcao;
+        do {
+            System.out.println("\n--- CONSULTAS ---");
+            System.out.println("1 - Vendas por cliente");
+            System.out.println("2 - Vendas por período");
+            System.out.println("3 - Produtos com estoque baixo");
+            System.out.println("0 - Voltar");
+            opcao = lerInt("Opção: ");
+
+            switch (opcao) {
+                case 1 -> menuConsultas.vendasPorCliente();
+                case 2 -> menuConsultas.vendasPorPeriodo();
+                case 3 -> menuEstoque.listarEstoqueBaixo();
+                case 0 -> { }
+                default -> System.out.println("Opção inválida.");
+            }
+        } while (opcao != 0);
     }
 
     private String lerTexto(String mensagem) {
